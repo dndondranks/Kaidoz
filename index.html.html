@@ -1,0 +1,1377 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Kaleidoscope Studio — Psychedelic Visualizer</title>
+<style>
+  :root {
+    --bg: #07060d;
+    --panel: rgba(16, 14, 28, 0.85);
+    --panel-border: rgba(168, 85, 247, 0.35);
+    --text: #f4f1ff;
+    --muted: #a59ec4;
+    --accent: #c084fc;
+    --accent-2: #38bdf8;
+    --accent-3: #f472b6;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    overflow-x: hidden;
+    min-height: 100vh;
+  }
+
+  /* Navigation */
+  header {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 64px;
+    background: rgba(7, 6, 13, 0.82);
+    backdrop-filter: blur(14px);
+    border-bottom: 1px solid var(--panel-border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 24px;
+    z-index: 100;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 700;
+    font-size: 1.15rem;
+    letter-spacing: 0.4px;
+    background: linear-gradient(90deg, #e879f9, #38bdf8, #818cf8);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .brand-dot {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: conic-gradient(#f43f5e, #f59e0b, #10b981, #3b82f6, #a855f7, #f43f5e);
+    box-shadow: 0 0 12px rgba(192, 132, 252, 0.8);
+  }
+
+  nav {
+    display: flex;
+    gap: 8px;
+  }
+
+  .nav-btn {
+    background: transparent;
+    border: 1px solid transparent;
+    color: var(--muted);
+    padding: 8px 16px;
+    border-radius: 999px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+
+  .nav-btn:hover {
+    color: var(--text);
+    background: rgba(255, 255, 255, 0.06);
+  }
+
+  .nav-btn.active {
+    color: #fff;
+    background: linear-gradient(135deg, rgba(168, 85, 247, 0.35), rgba(56, 189, 248, 0.3));
+    border-color: var(--panel-border);
+  }
+
+  /* Views */
+  .view {
+    display: none;
+    padding-top: 64px;
+    min-height: 100vh;
+  }
+
+  .view.active {
+    display: block;
+  }
+
+  /* Home Hero View */
+  #home-view {
+    position: relative;
+    overflow: hidden;
+  }
+
+  #hero-canvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 0;
+    opacity: 0.55;
+  }
+
+  .hero-content {
+    position: relative;
+    z-index: 2;
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 96px 24px 64px;
+    text-align: center;
+  }
+
+  .hero-badge {
+    display: inline-block;
+    padding: 6px 14px;
+    border-radius: 999px;
+    background: rgba(168, 85, 247, 0.18);
+    border: 1px solid rgba(168, 85, 247, 0.45);
+    color: #e9d5ff;
+    font-size: 0.8rem;
+    font-weight: 600;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    margin-bottom: 20px;
+  }
+
+  .hero-title {
+    font-size: clamp(2.4rem, 5vw, 4rem);
+    line-height: 1.1;
+    font-weight: 800;
+    margin-bottom: 20px;
+    background: linear-gradient(135deg, #ffffff 15%, #e879f9 55%, #38bdf8 95%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .hero-sub {
+    font-size: 1.1rem;
+    color: var(--muted);
+    max-width: 640px;
+    margin: 0 auto 36px;
+    line-height: 1.6;
+  }
+
+  .hero-actions {
+    display: flex;
+    gap: 14px;
+    justify-content: center;
+    flex-wrap: wrap;
+    margin-bottom: 56px;
+  }
+
+  .btn-primary {
+    background: linear-gradient(135deg, #a855f7, #3b82f6);
+    color: #fff;
+    border: none;
+    padding: 14px 28px;
+    border-radius: 12px;
+    font-size: 1rem;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 8px 28px rgba(168, 85, 247, 0.4);
+    transition: transform 0.18s ease, box-shadow 0.18s ease;
+  }
+
+  .btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 34px rgba(168, 85, 247, 0.55);
+  }
+
+  .btn-secondary {
+    background: rgba(16, 14, 28, 0.85);
+    color: var(--text);
+    border: 1px solid var(--panel-border);
+    padding: 14px 28px;
+    border-radius: 12px;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    backdrop-filter: blur(10px);
+    transition: background 0.18s ease;
+  }
+
+  .btn-secondary:hover {
+    background: rgba(30, 26, 52, 0.9);
+  }
+
+  .feature-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 18px;
+    text-align: left;
+  }
+
+  .feature-card {
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: 16px;
+    padding: 22px;
+    backdrop-filter: blur(12px);
+  }
+
+  .feature-card h3 {
+    font-size: 1.05rem;
+    margin-bottom: 8px;
+    color: #fff;
+  }
+
+  .feature-card p {
+    font-size: 0.9rem;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+
+  /* Presets Gallery View */
+  .gallery-container {
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 40px 24px 80px;
+  }
+
+  .section-header {
+    margin-bottom: 28px;
+  }
+
+  .section-header h2 {
+    font-size: 2rem;
+    margin-bottom: 8px;
+  }
+
+  .section-header p {
+    color: var(--muted);
+  }
+
+  .presets-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 20px;
+  }
+
+  .preset-card {
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: 16px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    transition: transform 0.2s ease, border-color 0.2s ease;
+  }
+
+  .preset-card:hover {
+    transform: translateY(-4px);
+    border-color: #c084fc;
+  }
+
+  .preset-banner {
+    height: 120px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    font-size: 1.1rem;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: #fff;
+    text-shadow: 0 2px 10px rgba(0,0,0,0.6);
+  }
+
+  .preset-body {
+    padding: 20px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  .preset-body h3 {
+    margin-bottom: 8px;
+    font-size: 1.15rem;
+  }
+
+  .preset-body p {
+    font-size: 0.9rem;
+    color: var(--muted);
+    margin-bottom: 16px;
+    line-height: 1.45;
+  }
+
+  .preset-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 16px;
+  }
+
+  .tag {
+    font-size: 0.75rem;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.07);
+    color: #d8b4fe;
+  }
+
+  /* Studio View */
+  #studio-view {
+    position: relative;
+    height: calc(100vh - 64px);
+    overflow: hidden;
+  }
+
+  #studio-canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+    background: #040308;
+  }
+
+  .hud-overlay {
+    position: absolute;
+    top: 80px;
+    left: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    z-index: 20;
+    pointer-events: none;
+  }
+
+  .hud-pill {
+    pointer-events: auto;
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    backdrop-filter: blur(12px);
+    padding: 8px 14px;
+    border-radius: 12px;
+    font-size: 0.85rem;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .pov-switch {
+    display: inline-flex;
+    background: rgba(0, 0, 0, 0.45);
+    border-radius: 8px;
+    padding: 3px;
+  }
+
+  .pov-btn {
+    background: transparent;
+    border: none;
+    color: var(--muted);
+    padding: 5px 12px;
+    border-radius: 6px;
+    font-size: 0.82rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .pov-btn.active {
+    background: #a855f7;
+    color: #fff;
+  }
+
+  .controls-panel {
+    position: absolute;
+    top: 80px;
+    right: 20px;
+    width: 310px;
+    max-height: calc(100vh - 104px);
+    overflow-y: auto;
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    backdrop-filter: blur(16px);
+    border-radius: 16px;
+    padding: 18px;
+    z-index: 25;
+  }
+
+  .controls-panel h3 {
+    font-size: 0.95rem;
+    text-transform: uppercase;
+    letter-spacing: 0.7px;
+    color: #e9d5ff;
+    margin-bottom: 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .control-group {
+    margin-bottom: 14px;
+  }
+
+  .control-group label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.82rem;
+    color: var(--muted);
+    margin-bottom: 6px;
+    font-weight: 600;
+  }
+
+  .control-group select,
+  .control-group input[type="range"] {
+    width: 100%;
+  }
+
+  select {
+    background: rgba(10, 9, 20, 0.9);
+    color: #fff;
+    border: 1px solid var(--panel-border);
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 0.86rem;
+    outline: none;
+  }
+
+  input[type="range"] {
+    accent-color: #c084fc;
+    cursor: pointer;
+  }
+
+  .btn-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 10px;
+  }
+
+  .mini-btn {
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    color: #fff;
+    padding: 8px 10px;
+    border-radius: 8px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s ease;
+  }
+
+  .mini-btn:hover {
+    background: rgba(168, 85, 247, 0.35);
+  }
+
+  .keys-hint {
+    position: absolute;
+    bottom: 18px;
+    left: 20px;
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    backdrop-filter: blur(10px);
+    padding: 8px 14px;
+    border-radius: 10px;
+    font-size: 0.8rem;
+    color: var(--muted);
+    z-index: 20;
+  }
+
+  kbd {
+    background: rgba(255, 255, 255, 0.12);
+    padding: 2px 6px;
+    border-radius: 4px;
+    color: #fff;
+    font-family: monospace;
+    font-size: 0.78rem;
+  }
+
+  @media (max-width: 760px) {
+    .controls-panel {
+      top: auto;
+      bottom: 12px;
+      right: 12px;
+      left: 12px;
+      width: auto;
+      max-height: 44vh;
+    }
+    .keys-hint {
+      display: none;
+    }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <span class="brand-dot"></span>
+    <span>Kaleidoscope Studio</span>
+  </div>
+  <nav>
+    <button class="nav-btn active" data-target="home-view">Home</button>
+    <button class="nav-btn" data-target="presets-view">Environments &amp; Presets</button>
+    <button class="nav-btn" data-target="studio-view">Visualizer Studio</button>
+  </nav>
+</header>
+
+<!-- HOME VIEW -->
+<section id="home-view" class="view active">
+  <canvas id="hero-canvas"></canvas>
+  <div class="hero-content">
+    <div class="hero-badge">Interactive Optical Illusion &amp; POV Engine</div>
+    <h1 class="hero-title">Step Inside Living Geometric Art</h1>
+    <p class="hero-sub">
+      Explore reactive kaleidoscopic realms from a traveler's perspective. Switch seamlessly between First-Person immersion and Third-Person exploration across cosmic, geometric, and neon landscapes.
+    </p>
+    <div class="hero-actions">
+      <button class="btn-primary" onclick="switchView('studio-view')">Launch Visualizer Studio</button>
+      <button class="btn-secondary" onclick="switchView('presets-view')">Browse Environments</button>
+    </div>
+
+    <div class="feature-grid">
+      <div class="feature-card">
+        <h3>First &amp; Third-Person POV</h3>
+        <p>Experience optical warps directly through the explorer's eyes or pull back to watch your character traverse shifting geometry.</p>
+      </div>
+      <div class="feature-card">
+        <h3>Customizable Explorer</h3>
+        <p>Switch between a glowing Neon Silhouette, Deep-Space Astronaut, or Holographic Wireframe avatar with Walk, Float, and Auto-Steer modes.</p>
+      </div>
+      <div class="feature-card">
+        <h3>Real-Time Illusion Synthesis</h3>
+        <p>Adjust symmetry folds, tunnel depth, chromatic palette shifts, and warp intensity—and save high-res PNG snapshots anytime.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- PRESETS GALLERY VIEW -->
+<section id="presets-view" class="view">
+  <div class="gallery-container">
+    <div class="section-header">
+      <h2>Environments &amp; Visual Presets</h2>
+      <p>Select a curated scene to load directly into the Visualizer Studio.</p>
+    </div>
+
+    <div class="presets-grid">
+      <div class="preset-card">
+        <div class="preset-banner" style="background: linear-gradient(135deg, #311042, #7e22ce, #0284c7);">
+          Cosmic Space Walk
+        </div>
+        <div class="preset-body">
+          <div>
+            <h3>Astral Nebula Drift</h3>
+            <p>Zero-gravity starfields, pulsing mandala wormholes, and slow hypnotic rotation designed for floating exploration.</p>
+            <div class="preset-tags">
+              <span class="tag">Cosmic Space</span>
+              <span class="tag">Astronaut</span>
+              <span class="tag">Float Mode</span>
+            </div>
+          </div>
+          <button class="btn-primary" onclick="loadPreset('cosmic')">Load Environment</button>
+        </div>
+      </div>
+
+      <div class="preset-card">
+        <div class="preset-banner" style="background: linear-gradient(135deg, #064e3b, #10b981, #3b82f6);">
+          Neon Biolume Forest
+        </div>
+        <div class="preset-body">
+          <div>
+            <h3>Electric Canopy</h3>
+            <p>Glowing fractal pillars and rhythmic color waves inspired by bioluminescent flora and op-art grids.</p>
+            <div class="preset-tags">
+              <span class="tag">Neon Forest</span>
+              <span class="tag">Silhouette</span>
+              <span class="tag">Walk Mode</span>
+            </div>
+          </div>
+          <button class="btn-primary" onclick="loadPreset('forest')">Load Environment</button>
+        </div>
+      </div>
+
+      <div class="preset-card">
+        <div class="preset-banner" style="background: linear-gradient(135deg, #701a75, #ec4899, #f59e0b);">
+          Infinite Tessellation
+        </div>
+        <div class="preset-body">
+          <div>
+            <h3>Hyperbolic Mirror Room</h3>
+            <p>High-symmetry kaleidoscope tunnels with rapid chromatic cycling and sharp geometric reflections.</p>
+            <div class="preset-tags">
+              <span class="tag">Geometric Room</span>
+              <span class="tag">Wireframe</span>
+              <span class="tag">Auto-Steer</span>
+            </div>
+          </div>
+          <button class="btn-primary" onclick="loadPreset('geometric')">Load Environment</button>
+        </div>
+      </div>
+
+      <div class="preset-card">
+        <div class="preset-banner" style="background: linear-gradient(135deg, #1e1b4b, #6366f1, #f43f5e);">
+          First-Person Vortex
+        </div>
+        <div class="preset-body">
+          <div>
+            <h3>Chromatic Tunnel Dive</h3>
+            <p>Full-screen first-person immersion through concentric hypnotic rings and rippling moiré waves.</p>
+            <div class="preset-tags">
+              <span class="tag">1st Person POV</span>
+              <span class="tag">12-Fold Symmetry</span>
+              <span class="tag">Vortex</span>
+            </div>
+          </div>
+          <button class="btn-primary" onclick="loadPreset('vortex')">Load Environment</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- STUDIO VIEW -->
+<section id="studio-view" class="view">
+  <canvas id="studio-canvas"></canvas>
+
+  <div class="hud-overlay">
+    <div class="hud-pill">
+      <strong>Perspective:</strong>
+      <div class="pov-switch">
+        <button class="pov-btn active" id="btn-pov-3rd" onclick="setPOV('third')">3rd Person</button>
+        <button class="pov-btn" id="btn-pov-1st" onclick="setPOV('first')">1st Person</button>
+      </div>
+    </div>
+    <div class="hud-pill" id="status-readout">
+      Env: Cosmic Space &bull; Avatar: Astronaut &bull; Mode: Float
+    </div>
+  </div>
+
+  <aside class="controls-panel">
+    <h3>
+      <span>Studio Controls</span>
+      <button class="mini-btn" onclick="randomizeSettings()">Randomize</button>
+    </h3>
+
+    <div class="control-group">
+      <label for="env-select">Environment Setting</label>
+      <select id="env-select" onchange="updateStateFromUI()">
+        <option value="cosmic">Cosmic Space Walk</option>
+        <option value="geometric">Geometric Mirror Room</option>
+        <option value="forest">Neon Biolume Forest</option>
+      </select>
+    </div>
+
+    <div class="control-group">
+      <label for="char-select">Character Appearance</label>
+      <select id="char-select" onchange="updateStateFromUI()">
+        <option value="astronaut">Space Astronaut</option>
+        <option value="silhouette">Glowing Silhouette</option>
+        <option value="wireframe">Holographic Wireframe</option>
+      </select>
+    </div>
+
+    <div class="control-group">
+      <label for="move-select">Movement Mode</label>
+      <select id="move-select" onchange="updateStateFromUI()">
+        <option value="float">Zero-G Float (WASD / Arrows)</option>
+        <option value="walk">Grounded Walk (WASD / Arrows)</option>
+        <option value="auto">Auto-Steer Drift</option>
+      </select>
+    </div>
+
+    <div class="control-group">
+      <label for="pattern-select">Illusion Pattern</label>
+      <select id="pattern-select" onchange="updateStateFromUI()">
+        <option value="mandala">Kaleidoscope Mandala</option>
+        <option value="tunnel">Hypnotic Vortex Tunnel</option>
+        <option value="waves">Op-Art Moiré Waves</option>
+      </select>
+    </div>
+
+    <div class="control-group">
+      <label for="palette-select">Color Palette</label>
+      <select id="palette-select" onchange="updateStateFromUI()">
+        <option value="aurora">Aurora Violet &amp; Cyan</option>
+        <option value="solar">Solar Magenta &amp; Gold</option>
+        <option value="cyber">Cyber Emerald &amp; Electric Blue</option>
+        <option value="prism">Full Rainbow Spectrum</option>
+      </select>
+    </div>
+
+    <div class="control-group">
+      <label>
+        <span>Kaleidoscope Symmetry</span>
+        <span id="sym-val">8</span>
+      </label>
+      <input type="range" id="sym-range" min="3" max="16" value="8" oninput="updateStateFromUI()" />
+    </div>
+
+    <div class="control-group">
+      <label>
+        <span>Pulse &amp; Flow Speed</span>
+        <span id="speed-val">1.0x</span>
+      </label>
+      <input type="range" id="speed-range" min="0.2" max="3.0" step="0.1" value="1.0" oninput="updateStateFromUI()" />
+    </div>
+
+    <div class="control-group">
+      <label>
+        <span>Optical Warp Intensity</span>
+        <span id="warp-val">55%</span>
+      </label>
+      <input type="range" id="warp-range" min="0" max="100" value="55" oninput="updateStateFromUI()" />
+    </div>
+
+    <div class="btn-grid">
+      <button class="mini-btn" onclick="resetCharacter()">Center Avatar</button>
+      <button class="mini-btn" onclick="captureSnapshot()">Save PNG Snapshot</button>
+    </div>
+  </aside>
+
+  <div class="keys-hint">
+    Move: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or <kbd>Arrows</kbd> &bull; Toggle POV: <kbd>V</kbd>
+  </div>
+</section>
+
+<script>
+  // Application State
+  const state = {
+    activeView: 'home-view',
+    pov: 'third', // 'third' | 'first'
+    env: 'cosmic',
+    character: 'astronaut',
+    movement: 'float',
+    pattern: 'mandala',
+    palette: 'aurora',
+    symmetry: 8,
+    speed: 1.0,
+    warp: 0.55,
+    player: {
+      x: 0,
+      y: 0,
+      z: 0,
+      vx: 0,
+      vy: 0,
+      angle: 0,
+      bobPhase: 0
+    },
+    keys: {}
+  };
+
+  // Navigation
+  function switchView(viewId) {
+    state.activeView = viewId;
+    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+    document.getElementById(viewId).classList.add('active');
+
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.target === viewId);
+    });
+    resizeCanvases();
+  }
+
+  document.querySelectorAll('.nav-btn').forEach(btn => {
+    btn.addEventListener('click', () => switchView(btn.dataset.target));
+  });
+
+  // POV Toggle
+  function setPOV(mode) {
+    state.pov = mode;
+    document.getElementById('btn-pov-3rd').classList.toggle('active', mode === 'third');
+    document.getElementById('btn-pov-1st').classList.toggle('active', mode === 'first');
+  }
+
+  // Sync UI -> State
+  function updateStateFromUI() {
+    state.env = document.getElementById('env-select').value;
+    state.character = document.getElementById('char-select').value;
+    state.movement = document.getElementById('move-select').value;
+    state.pattern = document.getElementById('pattern-select').value;
+    state.palette = document.getElementById('palette-select').value;
+    state.symmetry = parseInt(document.getElementById('sym-range').value, 10);
+    state.speed = parseFloat(document.getElementById('speed-range').value);
+    state.warp = parseInt(document.getElementById('warp-range').value, 10) / 100;
+
+    document.getElementById('sym-val').textContent = state.symmetry;
+    document.getElementById('speed-val').textContent = state.speed.toFixed(1) + 'x';
+    document.getElementById('warp-val').textContent = Math.round(state.warp * 100) + '%';
+
+    const envNames = { cosmic: 'Cosmic Space', geometric: 'Geometric Room', forest: 'Neon Forest' };
+    const charNames = { astronaut: 'Astronaut', silhouette: 'Silhouette', wireframe: 'Wireframe' };
+    const moveNames = { float: 'Float', walk: 'Walk', auto: 'Auto-Steer' };
+    document.getElementById('status-readout').innerHTML =
+      `Env: ${envNames[state.env]} &bull; Avatar: ${charNames[state.character]} &bull; Mode: ${moveNames[state.movement]}`;
+  }
+
+  function syncUIFromState() {
+    document.getElementById('env-select').value = state.env;
+    document.getElementById('char-select').value = state.character;
+    document.getElementById('move-select').value = state.movement;
+    document.getElementById('pattern-select').value = state.pattern;
+    document.getElementById('palette-select').value = state.palette;
+    document.getElementById('sym-range').value = state.symmetry;
+    document.getElementById('speed-range').value = state.speed;
+    document.getElementById('warp-range').value = Math.round(state.warp * 100);
+    setPOV(state.pov);
+    updateStateFromUI();
+  }
+
+  function loadPreset(name) {
+    if (name === 'cosmic') {
+      Object.assign(state, {
+        env: 'cosmic', character: 'astronaut', movement: 'float',
+        pattern: 'mandala', palette: 'aurora', symmetry: 8, speed: 0.9, warp: 0.55, pov: 'third'
+      });
+    } else if (name === 'forest') {
+      Object.assign(state, {
+        env: 'forest', character: 'silhouette', movement: 'walk',
+        pattern: 'waves', palette: 'cyber', symmetry: 6, speed: 1.1, warp: 0.45, pov: 'third'
+      });
+    } else if (name === 'geometric') {
+      Object.assign(state, {
+        env: 'geometric', character: 'wireframe', movement: 'auto',
+        pattern: 'tunnel', palette: 'solar', symmetry: 12, speed: 1.4, warp: 0.75, pov: 'third'
+      });
+    } else if (name === 'vortex') {
+      Object.assign(state, {
+        env: 'cosmic', character: 'astronaut', movement: 'auto',
+        pattern: 'tunnel', palette: 'prism', symmetry: 12, speed: 1.5, warp: 0.85, pov: 'first'
+      });
+    }
+    syncUIFromState();
+    switchView('studio-view');
+  }
+
+  function randomizeSettings() {
+    const envs = ['cosmic', 'geometric', 'forest'];
+    const chars = ['astronaut', 'silhouette', 'wireframe'];
+    const moves = ['float', 'walk', 'auto'];
+    const patterns = ['mandala', 'tunnel', 'waves'];
+    const palettes = ['aurora', 'solar', 'cyber', 'prism'];
+
+    state.env = envs[Math.floor(Math.random() * envs.length)];
+    state.character = chars[Math.floor(Math.random() * chars.length)];
+    state.movement = moves[Math.floor(Math.random() * moves.length)];
+    state.pattern = patterns[Math.floor(Math.random() * patterns.length)];
+    state.palette = palettes[Math.floor(Math.random() * palettes.length)];
+    state.symmetry = 4 + Math.floor(Math.random() * 13);
+    state.speed = Number((0.5 + Math.random() * 2.0).toFixed(1));
+    state.warp = Number((0.25 + Math.random() * 0.7).toFixed(2));
+    syncUIFromState();
+  }
+
+  function resetCharacter() {
+    state.player.x = 0;
+    state.player.y = 0;
+    state.player.z = 0;
+    state.player.vx = 0;
+    state.player.vy = 0;
+    state.player.angle = 0;
+  }
+
+  function captureSnapshot() {
+    const canvas = document.getElementById('studio-canvas');
+    const link = document.createElement('a');
+    link.download = 'kaleidoscope-studio-snapshot.png';
+    link.href = canvas.toDataURL('image/png');
+    link.click();
+  }
+
+  // Keyboard Listeners
+  window.addEventListener('keydown', (e) => {
+    const k = e.key.toLowerCase();
+    state.keys[k] = true;
+    if (k === 'v' && state.activeView === 'studio-view') {
+      setPOV(state.pov === 'third' ? 'first' : 'third');
+    }
+  });
+
+  window.addEventListener('keyup', (e) => {
+    state.keys[e.key.toLowerCase()] = false;
+  });
+
+  // Canvas Setup
+  const heroCanvas = document.getElementById('hero-canvas');
+  const heroCtx = heroCanvas.getContext('2d');
+  const studioCanvas = document.getElementById('studio-canvas');
+  const ctx = studioCanvas.getContext('2d');
+
+  function resizeCanvases() {
+    heroCanvas.width = window.innerWidth;
+    heroCanvas.height = window.innerHeight;
+    studioCanvas.width = window.innerWidth;
+    studioCanvas.height = window.innerHeight - 64;
+  }
+  window.addEventListener('resize', resizeCanvases);
+  resizeCanvases();
+
+  // Color Helpers
+  function getPaletteColor(t, alpha = 1) {
+    const p = state.palette;
+    let h = 0, s = 88, l = 60;
+    if (p === 'aurora') {
+      h = 265 + Math.sin(t) * 55;
+    } else if (p === 'solar') {
+      h = 330 + Math.sin(t) * 45;
+    } else if (p === 'cyber') {
+      h = 165 + Math.sin(t) * 45;
+    } else {
+      h = (t * 57.2958) % 360;
+    }
+    return `hsla(${h}, ${s}%, ${l}%, ${alpha})`;
+  }
+
+  // Hero Background Animation
+  function renderHero(time) {
+    const w = heroCanvas.width;
+    const h = heroCanvas.height;
+    heroCtx.fillStyle = 'rgba(7, 6, 13, 0.22)';
+    heroCtx.fillRect(0, 0, w, h);
+
+    const cx = w / 2;
+    const cy = h / 2;
+    const folds = 10;
+    const maxR = Math.hypot(cx, cy) * 0.85;
+
+    heroCtx.save();
+    heroCtx.translate(cx, cy);
+    heroCtx.rotate(time * 0.12);
+
+    for (let i = 0; i < folds; i++) {
+      heroCtx.save();
+      heroCtx.rotate((Math.PI * 2 * i) / folds);
+      for (let r = 40; r < maxR; r += 65) {
+        const wave = Math.sin(r * 0.02 - time * 2.2) * 28;
+        heroCtx.beginPath();
+        heroCtx.arc(r, wave, 14 + Math.sin(time + r * 0.01) * 6, 0, Math.PI * 2);
+        heroCtx.strokeStyle = `hsla(${(r * 0.5 + time * 40) % 360}, 85%, 62%, 0.45)`;
+        heroCtx.lineWidth = 2;
+        heroCtx.stroke();
+      }
+      heroCtx.restore();
+    }
+    heroCtx.restore();
+  }
+
+  // Player Physics
+  function updatePlayer(dt) {
+    const p = state.player;
+    const moveSpeed = 240;
+
+    if (state.movement === 'auto') {
+      p.angle += dt * 0.65 * state.speed;
+      p.x += Math.cos(p.angle) * 110 * dt * state.speed;
+      p.y += Math.sin(p.angle * 0.8) * 110 * dt * state.speed;
+      p.z += dt * 160 * state.speed;
+      p.bobPhase += dt * 5 * state.speed;
+      return;
+    }
+
+    let ix = 0;
+    let iy = 0;
+    if (state.keys['w'] || state.keys['arrowup']) iy -= 1;
+    if (state.keys['s'] || state.keys['arrowdown']) iy += 1;
+    if (state.keys['a'] || state.keys['arrowleft']) ix -= 1;
+    if (state.keys['d'] || state.keys['arrowright']) ix += 1;
+
+    if (ix !== 0 || iy !== 0) {
+      const len = Math.hypot(ix, iy);
+      ix /= len;
+      iy /= len;
+      p.angle = Math.atan2(iy, ix);
+      p.bobPhase += dt * (state.movement === 'walk' ? 11 : 5);
+    } else {
+      p.bobPhase += dt * 2.2;
+    }
+
+    if (state.movement === 'float') {
+      p.vx += ix * moveSpeed * 3.2 * dt;
+      p.vy += iy * moveSpeed * 3.2 * dt;
+      p.vx *= 0.92;
+      p.vy *= 0.92;
+    } else {
+      p.vx = ix * moveSpeed;
+      p.vy = iy * moveSpeed;
+    }
+
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+    p.z += (120 - iy * 90) * dt * state.speed;
+  }
+
+  // Environment Backdrop Layer
+  function drawEnvironment(w, h, time) {
+    const p = state.player;
+    const camOffsetX = state.pov === 'first' ? -p.x * 1.4 : -p.x * 0.5;
+    const camOffsetY = state.pov === 'first' ? -p.y * 1.4 : -p.y * 0.5;
+
+    if (state.env === 'cosmic') {
+      // Deep space stars + nebula rings
+      for (let i = 0; i < 90; i++) {
+        const sx = ((i * 197.3 + camOffsetX * (0.2 + (i % 5) * 0.12)) % w + w) % w;
+        const sy = ((i * 131.7 + camOffsetY * (0.2 + (i % 5) * 0.12)) % h + h) % h;
+        const size = (i % 3) + 1;
+        ctx.fillStyle = getPaletteColor(time * 0.8 + i * 0.3, 0.75);
+        ctx.beginPath();
+        ctx.arc(sx, sy, size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else if (state.env === 'geometric') {
+      // Perspective grid lines
+      const spacing = 70;
+      const ox = ((camOffsetX % spacing) + spacing) % spacing;
+      const oy = ((camOffsetY % spacing) + spacing) % spacing;
+      ctx.strokeStyle = getPaletteColor(time * 0.6, 0.22);
+      ctx.lineWidth = 1;
+      for (let x = ox; x < w; x += spacing) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x + Math.sin(time + x * 0.01) * 30 * state.warp, h);
+        ctx.stroke();
+      }
+      for (let y = oy; y < h; y += spacing) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(w, y + Math.cos(time + y * 0.01) * 30 * state.warp);
+        ctx.stroke();
+      }
+    } else if (state.env === 'forest') {
+      // Bioluminescent vertical stalks & floating spores
+      const cols = 14;
+      for (let i = 0; i < cols; i++) {
+        const bx = (((i / cols) * w + camOffsetX * 0.7) % w + w) % w;
+        const sway = Math.sin(time * 1.5 + i) * 35 * state.warp;
+        const grad = ctx.createLinearGradient(bx, h, bx + sway, h * 0.15);
+        grad.addColorStop(0, getPaletteColor(i * 0.5 + time, 0.45));
+        grad.addColorStop(1, 'transparent');
+        ctx.strokeStyle = grad;
+        ctx.lineWidth = 6 + (i % 4) * 3;
+        ctx.beginPath();
+        ctx.moveTo(bx, h);
+        ctx.quadraticCurveTo(bx - sway * 0.5, h * 0.55, bx + sway, h * 0.15);
+        ctx.stroke();
+      }
+    }
+  }
+
+  // Psychedelic Optical Illusion Core
+  function drawOpticalIllusion(w, h, time) {
+    const p = state.player;
+    const isFirst = state.pov === 'first';
+    const cx = w / 2 + (isFirst ? -p.x * 0.35 : 0);
+    const cy = h / 2 + (isFirst ? -p.y * 0.35 : 0);
+    const maxR = Math.hypot(w, h) * (isFirst ? 0.85 : 0.65);
+    const folds = state.symmetry;
+
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(time * 0.25 + (isFirst ? p.angle * 0.25 : 0));
+
+    if (state.pattern === 'mandala') {
+      for (let i = 0; i < folds; i++) {
+        ctx.save();
+        ctx.rotate((Math.PI * 2 * i) / folds);
+        const layers = 9;
+        for (let j = 1; j <= layers; j++) {
+          const baseR = (j / layers) * maxR;
+          const pulse = Math.sin(time * 3 - j * 0.7) * 28 * state.warp;
+          const r = Math.max(12, baseR + pulse);
+          const petalW = (r * Math.PI) / folds * (0.7 + state.warp * 0.5);
+
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.quadraticCurveTo(r * 0.6, -petalW, r, Math.sin(time * 2 + j) * 20 * state.warp);
+          ctx.quadraticCurveTo(r * 0.6, petalW, 0, 0);
+          ctx.strokeStyle = getPaletteColor(time + j * 0.45, isFirst ? 0.72 : 0.52);
+          ctx.lineWidth = isFirst ? 2.4 : 1.8;
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+    } else if (state.pattern === 'tunnel') {
+      const rings = 22;
+      for (let i = 0; i < rings; i++) {
+        const progress = ((i / rings) + (time * 0.35)) % 1;
+        const radius = Math.pow(progress, 1.65) * maxR;
+        const sides = folds;
+        ctx.beginPath();
+        for (let s = 0; s <= sides; s++) {
+          const a = (s / sides) * Math.PI * 2 + progress * Math.PI * state.warp;
+          const wobble = 1 + Math.sin(a * 3 + time * 4) * 0.16 * state.warp;
+          const rx = Math.cos(a) * radius * wobble;
+          const ry = Math.sin(a) * radius * wobble;
+          if (s === 0) ctx.moveTo(rx, ry);
+          else ctx.lineTo(rx, ry);
+        }
+        ctx.strokeStyle = getPaletteColor(time * 1.2 + progress * 4, progress * 0.85);
+        ctx.lineWidth = 1.5 + progress * 3;
+        ctx.stroke();
+      }
+    } else if (state.pattern === 'waves') {
+      const rings = 18;
+      for (let i = 1; i <= rings; i++) {
+        const r = (i / rings) * maxR;
+        ctx.beginPath();
+        const steps = 90;
+        for (let s = 0; s <= steps; s++) {
+          const theta = (s / steps) * Math.PI * 2;
+          const freq = folds;
+          const amp = 24 * state.warp * Math.sin(time * 2 + i * 0.4);
+          const rad = r + Math.sin(theta * freq + time * 3) * amp;
+          const x = Math.cos(theta) * rad;
+          const y = Math.sin(theta) * rad;
+          if (s === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.closePath();
+        ctx.strokeStyle = getPaletteColor(time + i * 0.3, 0.65);
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+    }
+
+    ctx.restore();
+  }
+
+  // Stylized Character Renderer (3rd Person) & Hands/Visor HUD (1st Person)
+  function drawCharacter(w, h, time) {
+    const p = state.player;
+
+    if (state.pov === 'first') {
+      // First-Person Visor Edge & Hands Frame
+      const bobY = Math.sin(p.bobPhase) * 10;
+      const swayX = Math.cos(p.bobPhase * 0.5) * 14;
+
+      // Subtle visor vignette
+      const grad = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.32, w / 2, h / 2, Math.max(w, h) * 0.68);
+      grad.addColorStop(0, 'transparent');
+      grad.addColorStop(1, 'rgba(12, 8, 28, 0.65)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, h);
+
+      // First-person hands reaching slightly into view
+      const handColor = state.character === 'astronaut' ? '#e2e8f0'
+                      : state.character === 'wireframe' ? '#38bdf8'
+                      : '#c084fc';
+
+      [-1, 1].forEach(side => {
+        const hx = w / 2 + side * (w * 0.24) + swayX;
+        const hy = h - 42 + bobY * (side === 1 ? 1 : -1);
+        ctx.save();
+        ctx.translate(hx, hy);
+        ctx.rotate(side * -0.25);
+
+        ctx.strokeStyle = handColor;
+        ctx.fillStyle = state.character === 'wireframe' ? 'rgba(56, 189, 248, 0.15)' : 'rgba(20, 18, 38, 0.85)';
+        ctx.lineWidth = 2.5;
+
+        ctx.beginPath();
+        ctx.roundRect(-24, -30, 48, 75, 18);
+        ctx.fill();
+        ctx.stroke();
+
+        // Glowing cuff ring
+        ctx.strokeStyle = getPaletteColor(time * 2, 0.95);
+        ctx.beginPath();
+        ctx.moveTo(-22, 12);
+        ctx.lineTo(22, 12);
+        ctx.stroke();
+        ctx.restore();
+      });
+      return;
+    }
+
+    // Third-Person Character in Center of Screen
+    const cx = w / 2;
+    const cy = h / 2 + Math.sin(p.bobPhase) * (state.movement === 'float' ? 12 : 5);
+    const tilt = (p.vx / 260) * 0.25;
+    const stride = Math.sin(p.bobPhase) * (state.movement === 'walk' ? 14 : 5);
+
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(tilt);
+
+    // Aura glow beneath character
+    const aura = ctx.createRadialGradient(0, 10, 6, 0, 10, 85);
+    aura.addColorStop(0, getPaletteColor(time * 1.5, 0.45));
+    aura.addColorStop(1, 'transparent');
+    ctx.fillStyle = aura;
+    ctx.beginPath();
+    ctx.arc(0, 10, 85, 0, Math.PI * 2);
+    ctx.fill();
+
+    if (state.character === 'astronaut') {
+      // Backpack
+      ctx.fillStyle = '#94a3b8';
+      ctx.beginPath();
+      ctx.roundRect(-22, -26, 44, 46, 10);
+      ctx.fill();
+
+      // Suit torso
+      ctx.fillStyle = '#f8fafc';
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(-18, -22, 36, 44, 12);
+      ctx.fill();
+      ctx.stroke();
+
+      // Legs
+      ctx.lineWidth = 9;
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.beginPath();
+      ctx.moveTo(-9, 22);
+      ctx.lineTo(-11, 44 + stride * 0.5);
+      ctx.moveTo(9, 22);
+      ctx.lineTo(11, 44 - stride * 0.5);
+      ctx.stroke();
+
+      // Arms
+      ctx.lineWidth = 8;
+      ctx.beginPath();
+      ctx.moveTo(-18, -14);
+      ctx.lineTo(-30, 6 - stride * 0.6);
+      ctx.moveTo(18, -14);
+      ctx.lineTo(30, 6 + stride * 0.6);
+      ctx.stroke();
+
+      // Helmet + reflective visor
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(0, -40, 20, 0, Math.PI * 2);
+      ctx.fill();
+
+      const visorGrad = ctx.createLinearGradient(-14, -48, 14, -32);
+      visorGrad.addColorStop(0, '#38bdf8');
+      visorGrad.addColorStop(0.5, '#c084fc');
+      visorGrad.addColorStop(1, '#f472b6');
+      ctx.fillStyle = visorGrad;
+      ctx.beginPath();
+      ctx.ellipse(0, -40, 14, 11, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+    } else if (state.character === 'silhouette') {
+      // Glowing Neon Silhouette
+      ctx.fillStyle = '#090714';
+      ctx.strokeStyle = getPaletteColor(time * 2, 1);
+      ctx.lineWidth = 3;
+      ctx.shadowColor = getPaletteColor(time * 2, 0.9);
+      ctx.shadowBlur = 18;
+
+      // Head
+      ctx.beginPath();
+      ctx.arc(0, -42, 15, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Body
+      ctx.beginPath();
+      ctx.roundRect(-15, -24, 30, 44, 12);
+      ctx.fill();
+      ctx.stroke();
+
+      // Limbs
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-8, 20);
+      ctx.lineTo(-10, 48 + stride * 0.6);
+      ctx.moveTo(8, 20);
+      ctx.lineTo(10, 48 - stride * 0.6);
+      ctx.moveTo(-15, -16);
+      ctx.lineTo(-28, 10 - stride * 0.5);
+      ctx.moveTo(15, -16);
+      ctx.lineTo(28, 10 + stride * 0.5);
+      ctx.stroke();
+
+    } else if (state.character === 'wireframe') {
+      // Holographic Geometric Wireframe Avatar
+      ctx.strokeStyle = '#38bdf8';
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.14)';
+      ctx.lineWidth = 2;
+
+      // Diamond head
+      ctx.beginPath();
+      ctx.moveTo(0, -60);
+      ctx.lineTo(16, -42);
+      ctx.lineTo(0, -26);
+      ctx.lineTo(-16, -42);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Hex torso
+      ctx.beginPath();
+      ctx.moveTo(0, -24);
+      ctx.lineTo(20, -10);
+      ctx.lineTo(14, 22);
+      ctx.lineTo(-14, 22);
+      ctx.lineTo(-20, -10);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Inner core triangle
+      ctx.strokeStyle = getPaletteColor(time * 2.5, 0.95);
+      ctx.beginPath();
+      ctx.moveTo(0, -14);
+      ctx.lineTo(10, 8);
+      ctx.lineTo(-10, 8);
+      ctx.closePath();
+      ctx.stroke();
+
+      // Vector limbs
+      ctx.strokeStyle = '#c084fc';
+      ctx.beginPath();
+      ctx.moveTo(-8, 22);
+      ctx.lineTo(-12, 48 + stride * 0.5);
+      ctx.moveTo(8, 22);
+      ctx.lineTo(12, 48 - stride * 0.5);
+      ctx.moveTo(-20, -10);
+      ctx.lineTo(-32, 12 - stride * 0.5);
+      ctx.moveTo(20, -10);
+      ctx.lineTo(32, 12 + stride * 0.5);
+      ctx.stroke();
+    }
+
+    ctx.restore();
+  }
+
+  // Main Animation Loop
+  let lastTimestamp = 0;
+  let simTime = 0;
+
+  function animate(timestamp) {
+    if (!lastTimestamp) lastTimestamp = timestamp;
+    const dt = Math.min(0.05, (timestamp - lastTimestamp) / 1000);
+    lastTimestamp = timestamp;
+    simTime += dt * state.speed;
+
+    if (state.activeView === 'home-view') {
+      renderHero(simTime);
+    } else if (state.activeView === 'studio-view') {
+      updatePlayer(dt);
+
+      const w = studioCanvas.width;
+      const h = studioCanvas.height;
+
+      // Subtle motion trail persistence
+      ctx.fillStyle = 'rgba(4, 3, 8, 0.24)';
+      ctx.fillRect(0, 0, w, h);
+
+      drawEnvironment(w, h, simTime);
+      drawOpticalIllusion(w, h, simTime);
+      drawCharacter(w, h, simTime);
+    }
+
+    requestAnimationFrame(animate);
+  }
+
+  updateStateFromUI();
+  requestAnimationFrame(animate);
+</script>
+</body>
+</html>
